@@ -1,0 +1,449 @@
+add_mileage:
+  name: Добавить пробег
+  description: Записать показание одометра. Значение не может уменьшаться без явной корректировки в веб-интерфейсе.
+  supports_response: optional
+  fields:
+    vehicle_id:
+      name: ID автомобиля
+      description: Числовой ID из Auto Manager. Укажите его или название.
+      selector:
+        number:
+          min: 1
+          mode: box
+    vehicle:
+      name: Автомобиль
+      description: Название или часть названия, например «Demo Car 1».
+      selector:
+        text:
+    odometer:
+      name: Пробег
+      description: Текущее показание одометра, км.
+      required: true
+      selector:
+        number:
+          min: 0
+          max: 3000000
+          step: 0.1
+          unit_of_measurement: km
+          mode: box
+    event_date:
+      name: Дата
+      selector:
+        date:
+    note:
+      name: Примечание
+      selector:
+        text:
+
+add_refueling:
+  name: Добавить заправку
+  description: Записать заправку. Стоимость можно задать ценой за литр или общей суммой. Расход считается по методу полного бака.
+  supports_response: optional
+  fields:
+    vehicle_id:
+      name: ID автомобиля
+      selector:
+        number:
+          min: 1
+          mode: box
+    vehicle:
+      name: Автомобиль
+      selector:
+        text:
+    odometer:
+      name: Пробег
+      required: true
+      selector:
+        number:
+          min: 0
+          max: 3000000
+          step: 0.1
+          unit_of_measurement: km
+          mode: box
+    liters:
+      name: Литры
+      required: true
+      selector:
+        number:
+          min: 0.001
+          max: 500
+          step: 0.001
+          unit_of_measurement: L
+          mode: box
+    price_per_liter:
+      name: Цена за литр
+      selector:
+        number:
+          min: 0
+          max: 100
+          step: 0.0001
+          mode: box
+    total_cost:
+      name: Общая стоимость
+      selector:
+        number:
+          min: 0
+          max: 10000
+          step: 0.01
+          mode: box
+    is_full_tank:
+      name: Полный бак
+      default: true
+      selector:
+        boolean:
+    station_name:
+      name: АЗС
+      selector:
+        text:
+    fuel_type:
+      name: Тип топлива
+      selector:
+        text:
+    event_date:
+      name: Дата
+      selector:
+        date:
+    note:
+      name: Примечание
+      selector:
+        text:
+
+add_oil_change:
+  name: Добавить замену масла
+  description: Записать замену масла и задать интервал следующей замены.
+  supports_response: optional
+  fields:
+    vehicle_id:
+      name: ID автомобиля
+      selector:
+        number:
+          min: 1
+          mode: box
+    vehicle:
+      name: Автомобиль
+      selector:
+        text:
+    odometer:
+      name: Пробег
+      required: true
+      selector:
+        number:
+          min: 0
+          max: 3000000
+          step: 0.1
+          unit_of_measurement: km
+          mode: box
+    oil_cost:
+      name: Стоимость масла
+      default: 0
+      selector:
+        number:
+          min: 0
+          max: 10000
+          step: 0.01
+          mode: box
+    filter_cost:
+      name: Стоимость фильтра
+      default: 0
+      selector:
+        number:
+          min: 0
+          max: 10000
+          step: 0.01
+          mode: box
+    labor_cost:
+      name: Стоимость работы
+      default: 0
+      selector:
+        number:
+          min: 0
+          max: 10000
+          step: 0.01
+          mode: box
+    interval_km:
+      name: Интервал, км
+      selector:
+        number:
+          min: 1
+          max: 100000
+          step: 100
+          unit_of_measurement: km
+          mode: box
+    interval_months:
+      name: Интервал, месяцев
+      selector:
+        number:
+          min: 1
+          max: 120
+          mode: box
+    brand:
+      name: Марка масла
+      selector:
+        text:
+    oil_name:
+      name: Название масла
+      selector:
+        text:
+    viscosity:
+      name: Вязкость
+      selector:
+        text:
+    volume_l:
+      name: Объём, л
+      selector:
+        number:
+          min: 0
+          max: 20
+          step: 0.001
+          unit_of_measurement: L
+          mode: box
+    service_name:
+      name: Сервис
+      selector:
+        text:
+    event_date:
+      name: Дата
+      selector:
+        date:
+    note:
+      name: Примечание
+      selector:
+        text:
+
+add_maintenance:
+  name: Добавить обслуживание
+  description: Записать плановое техобслуживание или замену расходников.
+  supports_response: optional
+  fields:
+    vehicle_id:
+      name: ID автомобиля
+      selector:
+        number:
+          min: 1
+          mode: box
+    vehicle:
+      name: Автомобиль
+      selector:
+        text:
+    title:
+      name: Работа
+      required: true
+      selector:
+        text:
+    odometer:
+      name: Пробег
+      required: true
+      selector:
+        number:
+          min: 0
+          max: 3000000
+          step: 0.1
+          unit_of_measurement: km
+          mode: box
+    category:
+      name: Категория
+      selector:
+        text:
+    parts_cost:
+      name: Запчасти
+      default: 0
+      selector:
+        number:
+          min: 0
+          max: 100000
+          step: 0.01
+          mode: box
+    labor_cost:
+      name: Работа, сумма
+      default: 0
+      selector:
+        number:
+          min: 0
+          max: 100000
+          step: 0.01
+          mode: box
+    service_name:
+      name: Сервис
+      selector:
+        text:
+    event_date:
+      name: Дата
+      selector:
+        date:
+    note:
+      name: Примечание
+      selector:
+        text:
+
+add_repair:
+  name: Добавить ремонт
+  description: Записать ремонт автомобиля.
+  supports_response: optional
+  fields:
+    vehicle_id:
+      name: ID автомобиля
+      selector:
+        number:
+          min: 1
+          mode: box
+    vehicle:
+      name: Автомобиль
+      selector:
+        text:
+    title:
+      name: Работа
+      required: true
+      selector:
+        text:
+    odometer:
+      name: Пробег
+      required: true
+      selector:
+        number:
+          min: 0
+          max: 3000000
+          step: 0.1
+          unit_of_measurement: km
+          mode: box
+    category:
+      name: Категория
+      selector:
+        text:
+    description:
+      name: Описание
+      selector:
+        text:
+          multiline: true
+    parts_cost:
+      name: Запчасти
+      default: 0
+      selector:
+        number:
+          min: 0
+          max: 100000
+          step: 0.01
+          mode: box
+    labor_cost:
+      name: Работа, сумма
+      default: 0
+      selector:
+        number:
+          min: 0
+          max: 100000
+          step: 0.01
+          mode: box
+    service_name:
+      name: Сервис
+      selector:
+        text:
+    event_date:
+      name: Дата
+      selector:
+        date:
+    note:
+      name: Примечание
+      selector:
+        text:
+
+add_expense:
+  name: Добавить расход
+  description: Добавить произвольный расход (страховка, налог, мойка, парковка и т. д.).
+  supports_response: optional
+  fields:
+    vehicle_id:
+      name: ID автомобиля
+      selector:
+        number:
+          min: 1
+          mode: box
+    vehicle:
+      name: Автомобиль
+      selector:
+        text:
+    amount:
+      name: Сумма
+      required: true
+      selector:
+        number:
+          min: 0.01
+          max: 1000000
+          step: 0.01
+          mode: box
+    category:
+      name: Категория
+      required: true
+      selector:
+        select:
+          options:
+            - fuel
+            - oil
+            - filters
+            - parts
+            - repair
+            - maintenance
+            - insurance
+            - tax
+            - inspection
+            - tires
+            - tire_service
+            - wash
+            - parking
+            - tolls
+            - battery
+            - other
+    description:
+      name: Описание
+      selector:
+        text:
+    odometer:
+      name: Пробег
+      selector:
+        number:
+          min: 0
+          max: 3000000
+          step: 0.1
+          unit_of_measurement: km
+          mode: box
+    event_date:
+      name: Дата
+      selector:
+        date:
+    note:
+      name: Примечание
+      selector:
+        text:
+
+export_excel:
+  name: Экспорт в Excel
+  description: Создать Excel-отчёт по одному автомобилю или по всей семье. Ссылка на скачивание возвращается в ответе и в событии auto_manager_export_completed.
+  supports_response: optional
+  fields:
+    vehicle_id:
+      name: ID автомобиля
+      description: Оставьте пустым для семейного отчёта.
+      selector:
+        number:
+          min: 1
+          mode: box
+    period:
+      name: Период
+      default: all
+      selector:
+        select:
+          options:
+            - month
+            - prev_month
+            - 3m
+            - 6m
+            - year
+            - prev_year
+            - all
+
+create_backup:
+  name: Создать резервную копию
+  description: Архивирует SQLite-базу и документы, проверяет SHA-256 и возвращает ссылку на скачивание.
+  supports_response: optional
+
+refresh:
+  name: Обновить данные
+  description: Принудительно обновить сенсоры из бэкенда.

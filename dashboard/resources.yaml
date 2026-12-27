@@ -1,0 +1,3 @@
+resources:
+  - url: /local/auto-manager/auto_manager_dashboard.yaml
+    type: module:not-used

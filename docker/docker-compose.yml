@@ -1,0 +1,21 @@
+services:
+  auto-manager:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    image: ha-auto-manager:1.0.0
+    container_name: ha-auto-manager
+    restart: unless-stopped
+    ports:
+      - "8650:8650"
+    environment:
+      AUTO_MANAGER_API_KEY: "${AUTO_MANAGER_API_KEY:?set AUTO_MANAGER_API_KEY in .env}"
+      AUTO_MANAGER_DATABASE_URL: "sqlite:////app/data/auto_manager.db"
+      AUTO_MANAGER_DATA_DIR: "/app/data"
+      AUTO_MANAGER_EXPORT_DIR: "/app/data/exports"
+      AUTO_MANAGER_BACKUP_DIR: "/app/data/backups"
+      AUTO_MANAGER_DOCUMENTS_DIR: "/app/data/documents"
+      AUTO_MANAGER_CORS_ORIGINS: "http://localhost:8123,http://homeassistant.local:8123"
+      AUTO_MANAGER_BACKUP_KEEP: "14"
+    volumes:
+      - ../backend/data:/app/data

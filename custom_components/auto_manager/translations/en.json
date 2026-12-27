@@ -1,0 +1,109 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect to HA Auto Manager",
+        "description": "Enter the Auto Manager backend URL and API key. Leave the key empty when authorization is disabled on the server.",
+        "data": {
+          "url": "Backend URL",
+          "api_key": "API key",
+          "scan_interval": "Update interval (seconds)",
+          "verify_ssl": "Verify SSL certificate"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Could not connect to Auto Manager",
+      "invalid_auth": "Invalid API key",
+      "unknown": "Unknown error"
+    },
+    "abort": {
+      "already_configured": "This Auto Manager server is already configured"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "HA Auto Manager options",
+        "data": {
+          "api_key": "API key",
+          "scan_interval": "Update interval (seconds)",
+          "verify_ssl": "Verify SSL certificate"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Could not connect to Auto Manager",
+      "invalid_auth": "Invalid API key",
+      "unknown": "Unknown error"
+    }
+  },
+  "entity": {
+    "sensor": {
+      "odometer": { "name": "Odometer" },
+      "period_distance": { "name": "Distance in period" },
+      "average_daily_km": { "name": "Average daily distance" },
+      "fuel_consumption": { "name": "Average fuel consumption" },
+      "last_fuel_consumption": { "name": "Last fuel consumption" },
+      "fuel_liters": { "name": "Fuel filled" },
+      "fuel_cost": { "name": "Fuel cost" },
+      "refuelings": { "name": "Refuelings" },
+      "cost_per_100km": { "name": "Cost per 100 km" },
+      "expenses_total": { "name": "Total expenses" },
+      "expenses_month": { "name": "Expenses this month" },
+      "cost_per_km": { "name": "Cost per km" },
+      "maintenance_cost": { "name": "Maintenance cost" },
+      "repair_cost": { "name": "Repair cost" },
+      "oil_status": {
+        "name": "Oil change status",
+        "state": {
+          "ok": "OK",
+          "due_soon": "Due soon",
+          "overdue": "Overdue",
+          "no_data": "No data",
+          "no_interval": "No interval"
+        }
+      },
+      "oil_remaining_km": { "name": "Kilometres until oil change" },
+      "oil_remaining_days": { "name": "Days until oil change" },
+      "oil_due_odometer": { "name": "Oil change odometer target" },
+      "oil_due_date": { "name": "Oil change date" },
+      "last_oil_date": { "name": "Last oil change" },
+      "last_refueling_date": { "name": "Last refueling" },
+      "last_refueling_liters": { "name": "Last refueling volume" },
+      "last_odometer_date": { "name": "Last odometer reading date" },
+      "next_maintenance": { "name": "Next maintenance" },
+      "next_maintenance_km": { "name": "Kilometres until maintenance" },
+      "next_maintenance_date": { "name": "Next maintenance date" },
+      "reminders_count": { "name": "Active reminders" },
+      "vehicles_count": { "name": "Vehicles" },
+      "total_mileage": { "name": "Fleet mileage" },
+      "total_expenses": { "name": "Fleet expenses" },
+      "period_distance": { "name": "Fleet distance in period" },
+      "expenses_count": { "name": "Expense records" }
+    },
+    "binary_sensor": {
+      "maintenance_due": { "name": "Maintenance due" },
+      "oil_change_due": { "name": "Oil change due" },
+      "fuel_data_reliable": { "name": "Fuel data reliable" },
+      "has_data": { "name": "Has data" }
+    },
+    "button": {
+      "export_family_excel": { "name": "Export family Excel" },
+      "export_vehicle_excel": { "name": "Export vehicle Excel" },
+      "create_backup": { "name": "Create backup" },
+      "refresh": { "name": "Refresh data" }
+    }
+  },
+  "services": {
+    "add_mileage": { "name": "Add mileage", "description": "Record an odometer reading." },
+    "add_refueling": { "name": "Add refueling", "description": "Record a refueling and calculate consumption." },
+    "add_oil_change": { "name": "Add oil change", "description": "Record an oil change and interval." },
+    "add_maintenance": { "name": "Add maintenance", "description": "Record scheduled maintenance." },
+    "add_repair": { "name": "Add repair", "description": "Record a vehicle repair." },
+    "add_expense": { "name": "Add expense", "description": "Add a standalone expense." },
+    "export_excel": { "name": "Export to Excel", "description": "Create an Excel report." },
+    "create_backup": { "name": "Create backup", "description": "Archive the database and documents." },
+    "refresh": { "name": "Refresh data", "description": "Refresh the sensors." }
+  }
+}

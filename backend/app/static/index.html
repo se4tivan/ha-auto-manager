@@ -1,0 +1,1238 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HA Auto Manager</title>
+<style>
+  :root {
+    --bg: #f4f6fb; --panel: #ffffff; --text: #1b2437; --muted: #6b7690;
+    --line: #e2e7f2; --accent: #2c5bd6; --accent-2: #153a91;
+    --good: #1f9d63; --warn: #d18b13; --bad: #cc3d3d; --shadow: 0 8px 28px rgba(21,45,100,.08);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#111726; --panel:#182034; --text:#eef2fb; --muted:#9aa6c0; --line:#273149;
+      --accent:#6f97ff; --accent-2:#9db8ff; --shadow:0 8px 28px rgba(0,0,0,.28); }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: "Segoe UI", Roboto, system-ui, sans-serif; background:var(--bg); color:var(--text); }
+  header { position:sticky; top:0; z-index:5; background:linear-gradient(120deg,var(--accent-2),var(--accent));
+    color:#fff; padding:14px 20px; display:flex; gap:16px; align-items:center; flex-wrap:wrap; }
+  header h1 { font-size:19px; margin:0; letter-spacing:.3px; }
+  header .sub { opacity:.8; font-size:12px; }
+  nav { display:flex; gap:6px; margin-left:auto; flex-wrap:wrap; }
+  nav button { background:rgba(255,255,255,.14); color:#fff; border:0; border-radius:9px; padding:8px 13px;
+    font-size:13px; cursor:pointer; }
+  nav button.active, nav button:hover { background:rgba(255,255,255,.28); }
+  main { max-width:1180px; margin:0 auto; padding:22px 18px 70px; }
+  .grid { display:grid; gap:16px; grid-template-columns:repeat(auto-fit,minmax(270px,1fr)); }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:18px;
+    box-shadow:var(--shadow); }
+  .card h2, .card h3 { margin:0 0 12px; }
+  .vehicle-card { cursor:pointer; transition:transform .15s ease, box-shadow .15s ease; }
+  .vehicle-card:hover { transform:translateY(-2px); box-shadow:0 14px 32px rgba(21,45,100,.16); }
+  .vehicle-title { display:flex; justify-content:space-between; align-items:center; gap:8px; }
+  .badge { font-size:11px; padding:4px 9px; border-radius:99px; background:var(--line); color:var(--muted); }
+  .badge.ok { background:rgba(31,157,99,.13); color:var(--good); }
+  .badge.warn { background:rgba(209,139,19,.14); color:var(--warn); }
+  .badge.bad { background:rgba(204,61,61,.13); color:var(--bad); }
+  .metric { display:flex; justify-content:space-between; gap:12px; padding:7px 0; border-bottom:1px dashed var(--line); font-size:14px; }
+  .metric:last-child { border-bottom:0; }
+  .metric span:first-child { color:var(--muted); }
+  .metric strong { font-variant-numeric:tabular-nums; }
+  .big { font-size:30px; font-weight:700; font-variant-numeric:tabular-nums; }
+  .muted { color:var(--muted); font-size:13px; }
+  .toolbar { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin:0 0 16px; }
+  .btn { border:1px solid var(--line); background:var(--panel); color:var(--text); border-radius:10px;
+    padding:9px 14px; font-size:14px; cursor:pointer; text-decoration:none; display:inline-flex; align-items:center; gap:6px; }
+  .btn:hover { border-color:var(--accent); color:var(--accent); }
+  .btn.primary { background:var(--accent); border-color:var(--accent); color:#fff; }
+  .btn.primary:hover { background:var(--accent-2); color:#fff; }
+  .btn.danger { color:var(--bad); }
+  .btn.small { padding:5px 9px; font-size:12px; border-radius:8px; }
+  label { display:block; font-size:12px; color:var(--muted); margin:0 0 4px; font-weight:600; letter-spacing:.2px; }
+  input, select, textarea { width:100%; padding:10px 11px; border:1px solid var(--line); border-radius:10px;
+    background:var(--panel); color:var(--text); font-size:14px; font-family:inherit; }
+  input:focus, select:focus, textarea:focus { outline:2px solid color-mix(in srgb, var(--accent) 35%, transparent); border-color:var(--accent); }
+  .form-grid { display:grid; gap:14px; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); }
+  .field-full { grid-column:1/-1; }
+  .section-title { margin:24px 0 12px; font-size:16px; }
+  .hidden { display:none !important; }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  th, td { text-align:left; padding:9px 10px; border-bottom:1px solid var(--line); white-space:nowrap; }
+  th { color:var(--muted); font-size:11px; text-transform:uppercase; letter-spacing:.4px; }
+  .table-wrap { overflow-x:auto; }
+  .toast { position:fixed; right:18px; bottom:18px; max-width:380px; padding:13px 16px; border-radius:12px;
+    background:var(--text); color:var(--panel); box-shadow:var(--shadow); z-index:20; opacity:0;
+    transform:translateY(12px); transition:.2s; font-size:14px; }
+  .toast.show { opacity:1; transform:translateY(0); }
+  .toast.error { background:var(--bad); color:#fff; }
+  .chart { width:100%; height:150px; display:block; overflow:visible; }
+  .chart-line { fill:none; stroke:var(--accent); stroke-width:2.2; }
+  .chart-area { fill:color-mix(in srgb, var(--accent) 12%, transparent); }
+  .chart-axis { stroke:var(--line); stroke-width:1; }
+  .chart-text { fill:var(--muted); font-size:10px; }
+  .empty { padding:24px; text-align:center; color:var(--muted); }
+  .tabs { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px; }
+  .tabs button { border:1px solid var(--line); background:var(--panel); color:var(--muted); padding:7px 12px;
+    border-radius:99px; cursor:pointer; font-size:13px; }
+  .tabs button.active { background:var(--accent); color:#fff; border-color:var(--accent); }
+  .keybar { display:flex; gap:8px; align-items:center; }
+  .keybar input { min-width:210px; }
+  .pill { display:inline-block; padding:3px 8px; border-radius:99px; background:var(--line); font-size:11px; }
+  .pill.ok { background:rgba(31,157,99,.13); color:var(--good); }
+  .pill.warn { background:rgba(209,139,19,.14); color:var(--warn); }
+  .pill.bad { background:rgba(204,61,61,.13); color:var(--bad); }
+  .actions { display:flex; gap:6px; }
+  .preset-group { display:grid; gap:8px; }
+  .preset-row { display:grid; grid-template-columns:22px minmax(160px,1fr) 120px 120px; align-items:center;
+    gap:10px; padding:8px 10px; border:1px solid var(--line); border-radius:10px; }
+  .preset-row.off { opacity:.5; }
+  .preset-row .preset-name { display:flex; flex-wrap:wrap; gap:6px; align-items:center; font-size:13px; }
+  .preset-row .preset-field { display:flex; align-items:center; gap:4px; font-size:12px; color:var(--muted); }
+  .preset-row .preset-field input { width:100%; padding:7px 8px; }
+  .preset-row input[type=checkbox] { width:18px; height:18px; accent-color:var(--accent); }
+  @media (max-width:640px) {
+    .preset-row { grid-template-columns:22px 1fr; }
+    .preset-row .preset-field { grid-column:2; }
+  }
+  td.actions-cell { white-space:nowrap; }
+  .modal { position:fixed; inset:0; z-index:30; display:flex; align-items:flex-start; justify-content:center;
+    padding:40px 16px; overflow:auto; background:rgba(10,18,35,.55); }
+  .modal-card { width:min(780px,100%); background:var(--panel); border:1px solid var(--line); border-radius:16px;
+    box-shadow:var(--shadow); padding:20px; }
+  .modal-head { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:16px; }
+  .modal-head h3 { margin:0; }
+  .modal-foot { display:flex; gap:10px; align-items:center; margin-top:18px; flex-wrap:wrap; }
+  .stat-row { display:flex; gap:14px; flex-wrap:wrap; }
+  .stat { flex:1 1 150px; background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:14px; }
+  .stat .value { font-size:22px; font-weight:700; margin-top:4px; font-variant-numeric:tabular-nums; }
+  .stat .label { color:var(--muted); font-size:12px; }
+  .split { display:grid; gap:16px; grid-template-columns:1fr 1fr; }
+  @media (max-width:800px) { .split { grid-template-columns:1fr; } header h1 { font-size:16px; } }
+  a { color:var(--accent); }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>🚗 HA Auto Manager</h1>
+    <div class="sub">Пробег · топливо · обслуживание · расходы · UI 2.5</div>
+  </div>
+  <nav>
+    <button id="homeBtn" title="Вернуться в Home Assistant">← В Home Assistant</button>
+    <button data-nav="dashboard">Главная</button>
+    <button data-nav="add">Добавить запись</button>
+    <button data-nav="expenses">Расходы</button>
+    <button data-nav="reports">Excel / Backup</button>
+    <button data-nav="settings">Настройки</button>
+  </nav>
+</header>
+<main id="app"></main>
+<div id="toast" class="toast"></div>
+<div id="modal" class="modal hidden" onclick="if (event.target === this) closeModal()">
+  <div class="modal-card">
+    <div class="modal-head"><h3 id="modalTitle">Редактирование</h3>
+      <button class="btn small" type="button" onclick="closeModal()">✕</button></div>
+    <form id="editForm">
+      <div id="modalFields" class="form-grid"></div>
+      <div class="modal-foot">
+        <button class="btn primary" type="submit">Сохранить</button>
+        <button class="btn danger" type="button" id="modalDelete">Удалить</button>
+        <button class="btn" type="button" onclick="closeModal()">Отмена</button>
+        <span class="muted" id="modalHint"></span>
+      </div>
+    </form>
+  </div>
+</div>
+<script>
+const API = "/api/v1";
+const state = { vehicles: [], settings: null, options: null, route: "dashboard", vehicleId: null, tab: "overview", cache: {}, edit: null };
+
+function esc(value) {
+  return String(value ?? "").replace(/[&<>"']/g, ch => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[ch]));
+}
+function money(value, currency = state.settings?.currency || "EUR") {
+  if (value === null || value === undefined) return "—";
+  return new Intl.NumberFormat("ru-RU", { style: "currency", currency, maximumFractionDigits: 2 }).format(Number(value));
+}
+function num(value, digits = 1) {
+  if (value === null || value === undefined) return "—";
+  return new Intl.NumberFormat("ru-RU", { maximumFractionDigits: digits }).format(Number(value));
+}
+function dateRu(value) {
+  if (!value) return "—";
+  const d = new Date(value.length > 10 ? value : value + "T00:00:00");
+  return isNaN(d) ? value : d.toLocaleDateString("ru-RU");
+}
+function badge(status) {
+  if (["overdue", "due_soon", "warning"].includes(status)) return `<span class="badge ${status === "overdue" ? "bad" : "warn"}">${status === "overdue" ? "просрочено" : "скоро"}</span>`;
+  if (["ok", "no_data", "no_interval"].includes(status)) return `<span class="badge ${status === "ok" ? "ok" : ""}">${status === "ok" ? "в порядке" : "нет данных"}</span>`;
+  return `<span class="badge">${esc(status)}</span>`;
+}
+function toast(message, isError = false) {
+  const el = document.getElementById("toast");
+  el.textContent = message;
+  el.className = "toast show" + (isError ? " error" : "");
+  clearTimeout(el._timer);
+  el._timer = setTimeout(() => { el.className = "toast"; }, 4200);
+}
+function getKey() { return localStorage.getItem("haam_api_key") || ""; }
+function getHomeUrl() {
+  const params = new URLSearchParams(window.location.search);
+  const fromQuery = (params.get("ha_url") || params.get("return") || "").trim();
+  if (fromQuery) return fromQuery;
+  const saved = (localStorage.getItem("haam_home_url") || "").trim();
+  if (saved) return saved;
+  if (document.referrer) {
+    try {
+      const ref = new URL(document.referrer);
+      if (ref.origin !== window.location.origin) return ref.origin;
+    } catch (_) {}
+  }
+  return window.location.protocol + "//" + window.location.hostname + ":8123";
+}
+function goHome() {
+  const url = getHomeUrl();
+  try { window.top.location.href = url; } catch (_) { window.location.href = url; }
+}
+function consumeKeyFromUrl() {
+  const candidates = [window.location.search, window.location.hash.replace(/^#\/?/, "?")];
+  for (const raw of candidates) {
+    const params = new URLSearchParams(raw.startsWith("?") ? raw : "?" + raw);
+    const key = (params.get("api_key") || params.get("key") || "").trim();
+    if (key) {
+      localStorage.setItem("haam_api_key", key);
+      params.delete("api_key");
+      params.delete("key");
+      const cleanHash = "#/dashboard";
+      const cleanSearch = "";
+      history.replaceState(null, "", window.location.pathname + cleanSearch + cleanHash);
+      return true;
+    }
+  }
+  return false;
+}
+async function api(path, options = {}) {
+  const headers = { ...(options.headers || {}) };
+  if (getKey()) headers["X-API-Key"] = getKey();
+  if (options.body && !(options.body instanceof FormData)) headers["Content-Type"] = "application/json";
+  const response = await fetch(API + path, { ...options, headers });
+  if (!response.ok) {
+    let detail = response.status + " " + response.statusText;
+    try {
+      const data = await response.json();
+      detail = data?.error?.message || data?.detail || detail;
+      if (Array.isArray(detail)) detail = detail.map(x => x.msg || JSON.stringify(x)).join("; ");
+    } catch (_) {}
+    throw new Error(detail);
+  }
+  if (response.status === 204) return null;
+  return response.json();
+}
+function lineChart(points, label) {
+  if (!points || points.length < 2) return `<div class="empty">Недостаточно данных для графика</div>`;
+  const w = 560, h = 150, pad = 8;
+  const ys = points.map(p => Number(p.y));
+  const min = Math.min(...ys), max = Math.max(...ys);
+  const span = max - min || 1;
+  const coords = points.map((p, i) => {
+    const x = pad + (i / (points.length - 1)) * (w - pad * 2);
+    const y = h - pad - ((Number(p.y) - min) / span) * (h - pad * 2);
+    return [x, y];
+  });
+  const path = coords.map(([x, y], i) => `${i ? "L" : "M"}${x.toFixed(1)},${y.toFixed(1)}`).join(" ");
+  const area = `${path} L${coords.at(-1)[0].toFixed(1)},${h - pad} L${coords[0][0].toFixed(1)},${h - pad} Z`;
+  return `<svg class="chart" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" role="img" aria-label="${esc(label)}">
+    <line class="chart-axis" x1="${pad}" y1="${h-pad}" x2="${w-pad}" y2="${h-pad}"></line>
+    <path class="chart-area" d="${area}"></path>
+    <path class="chart-line" d="${path}"></path>
+    <text class="chart-text" x="${pad}" y="12">${esc(label)}: ${num(points.at(-1).y)}</text>
+  </svg>`;
+}
+function nav(route) { state.route = route; location.hash = "#/" + route; render(); }
+
+const FUEL_TYPES_FALLBACK = ["АИ92", "АИ95", "АИ95+", "АИ100", "ДТ"];
+function fuelTypes() {
+  const list = state.options && Array.isArray(state.options.fuel_types) && state.options.fuel_types.length
+    ? state.options.fuel_types : FUEL_TYPES_FALLBACK;
+  return list.slice();
+}
+function fuelTypeOptions(current) {
+  const list = fuelTypes();
+  if (current && !list.includes(current)) list.push(current);
+  return [["", "— не указан —"], ...list.map(value => [value, value])];
+}
+function categoryOptions(current) {
+  const list = (state.options?.expense_categories || []).map(c => [c.code, c.label]);
+  if (current && !list.some(([code]) => code === current)) list.push([current, current]);
+  return list;
+}
+function categoryLabel(code) {
+  return (state.options?.expense_categories || []).find(c => c.code === code)?.label || code || "—";
+}
+function expenseEventLabel(record) {
+  if (record.source_type === "fuel") return "Заправка";
+  if (record.source_type === "oil") return "Замена масла";
+  if (record.source_type === "maintenance" || record.source_type === "repair") {
+    return record.description || (record.source_type === "repair" ? "Ремонт" : "Обслуживание");
+  }
+  return categoryLabel(record.category);
+}
+function vehicleFuelInfo(vehicle) {
+  if (!vehicle) return "—";
+  const tank = vehicle.tank_capacity ? num(vehicle.tank_capacity, 0) + " л" : null;
+  const fuel = vehicle.fuel_type ? esc(vehicle.fuel_type) : null;
+  return [tank, fuel].filter(Boolean).join(" · ") || "—";
+}
+function maintenancePresets() {
+  return Array.isArray(state.options?.maintenance_presets) ? state.options.maintenance_presets : [];
+}
+const PRESET_NOTE_RE = /^\[preset:([a-z0-9_]+)\]\s*/;
+function presetCodeFromNote(note) {
+  const match = PRESET_NOTE_RE.exec(note || "");
+  return match ? match[1] : null;
+}
+function stripPresetNote(note) { return String(note || "").replace(PRESET_NOTE_RE, ""); }
+function presetNote(code) { return code ? `[preset:${code}]` : ""; }
+function findPresetSchedule(schedules, preset) {
+  return schedules.find(s => presetCodeFromNote(s.note) === preset.code)
+    || schedules.find(s => s.title === preset.title);
+}
+function inputField(name, label, type, value, extra = {}) {
+  return { name, label, type, value: value ?? "", ...extra };
+}
+function selectField(name, label, options, value, extra = {}) {
+  return { name, label, type: "select", options, value: value ?? "", ...extra };
+}
+const MILEAGE_SOURCE_LABELS = {
+  manual: "Ручной ввод", fuel: "Заправка", maintenance: "Обслуживание",
+  repair: "Ремонт", oil: "Замена масла", expense: "Расход", import: "Импорт"
+};
+function recordPath(base, record) { return `/vehicles/${record.vehicle_id}/${base}/${record.id}`; }
+
+const EDIT_KINDS = {
+  fuel: {
+    title: r => "Заправка · " + dateRu(r.event_date),
+    path: r => recordPath("fuel", r),
+    fields: r => [
+      inputField("event_date", "Дата", "date", r.event_date),
+      inputField("odometer", "Пробег, км", "number", r.odometer, { step: "0.1", min: 0, cast: "number" }),
+      inputField("liters", "Литры", "number", r.liters, { step: "0.001", min: 0.001, cast: "number" }),
+      inputField("price_per_liter", "Цена за литр", "number", r.price_per_liter, { step: "0.0001", min: 0, cast: "number" }),
+      inputField("total_cost", "Общая стоимость", "number", r.total_cost, { step: "0.01", min: 0, cast: "number" }),
+      selectField("fuel_type", "Тип топлива", fuelTypeOptions(r.fuel_type), r.fuel_type),
+      inputField("station_name", "АЗС", "text", r.station_name),
+      selectField("is_full_tank", "Полный бак", [["true", "Да"], ["false", "Нет"]], String(!!r.is_full_tank), { cast: "bool" })
+    ]
+  },
+  mileage: {
+    title: r => "Пробег · " + dateRu(r.event_date),
+    path: r => recordPath("mileage", r),
+    fields: r => [
+      inputField("event_date", "Дата", "date", r.event_date),
+      inputField("odometer", "Пробег, км", "number", r.odometer, { step: "0.1", min: 0, cast: "number" })
+    ]
+  },
+  expense: {
+    title: r => "Расход · " + dateRu(r.event_date),
+    path: r => `/expenses/${r.id}`,
+    fields: r => [
+      inputField("event_date", "Дата", "date", r.event_date),
+      selectField("category", "Категория", categoryOptions(r.category), r.category),
+      inputField("amount", "Сумма", "number", r.amount, { step: "0.01", min: 0.01, cast: "number" }),
+      inputField("odometer", "Пробег, км", "number", r.odometer, { step: "0.1", min: 0, cast: "number" }),
+      inputField("description", "Описание", "text", r.description, { full: true })
+    ]
+  },
+  oil: {
+    title: r => "Замена масла · " + dateRu(r.event_date),
+    path: r => recordPath("oil", r),
+    fields: r => [
+      inputField("event_date", "Дата", "date", r.event_date),
+      inputField("odometer", "Пробег, км", "number", r.odometer, { step: "0.1", min: 0, cast: "number" }),
+      inputField("brand", "Марка масла", "text", r.brand),
+      inputField("oil_name", "Масло", "text", r.oil_name),
+      inputField("viscosity", "Вязкость", "text", r.viscosity),
+      inputField("volume_l", "Объём, л", "number", r.volume_l, { step: "0.001", min: 0, cast: "number" }),
+      inputField("oil_cost", "Стоимость масла", "number", r.oil_cost, { step: "0.01", min: 0, cast: "number" }),
+      inputField("filter_cost", "Стоимость фильтра", "number", r.filter_cost, { step: "0.01", min: 0, cast: "number" }),
+      inputField("labor_cost", "Работа", "number", r.labor_cost, { step: "0.01", min: 0, cast: "number" }),
+      inputField("service_name", "Сервис", "text", r.service_name),
+      inputField("interval_km", "Интервал, км", "number", r.interval_km, { step: "1", min: 1, cast: "number" }),
+      inputField("interval_months", "Интервал, месяцев", "number", r.interval_months, { step: "1", min: 1, cast: "number" })
+    ]
+  },
+  maintenance: {
+    title: r => "Обслуживание · " + dateRu(r.event_date),
+    path: r => recordPath("maintenance", r),
+    fields: r => [
+      inputField("title", "Название работы", "text", r.title, { full: true }),
+      selectField("category", "Категория расхода", categoryOptions(r.category), r.category),
+      inputField("event_date", "Дата", "date", r.event_date),
+      inputField("odometer", "Пробег, км", "number", r.odometer, { step: "0.1", min: 0, cast: "number" }),
+      inputField("parts_cost", "Стоимость запчастей", "number", r.parts_cost, { step: "0.01", min: 0, cast: "number" }),
+      inputField("labor_cost", "Стоимость работы", "number", r.labor_cost, { step: "0.01", min: 0, cast: "number" }),
+      inputField("service_name", "Сервис", "text", r.service_name)
+    ]
+  },
+  repair: {
+    title: r => "Ремонт · " + dateRu(r.event_date),
+    path: r => recordPath("repairs", r),
+    fields: r => [
+      inputField("title", "Название работы", "text", r.title, { full: true }),
+      selectField("category", "Категория расхода", categoryOptions(r.category), r.category),
+      inputField("event_date", "Дата", "date", r.event_date),
+      inputField("odometer", "Пробег, км", "number", r.odometer, { step: "0.1", min: 0, cast: "number" }),
+      inputField("parts_cost", "Стоимость запчастей", "number", r.parts_cost, { step: "0.01", min: 0, cast: "number" }),
+      inputField("labor_cost", "Стоимость работы", "number", r.labor_cost, { step: "0.01", min: 0, cast: "number" }),
+      inputField("service_name", "Сервис", "text", r.service_name),
+      inputField("description", "Описание", "text", r.description, { full: true })
+    ]
+  },
+  schedule: {
+    title: r => "Регламент · " + r.title,
+    createTitle: "Новый регламент",
+    path: r => recordPath("schedules", r),
+    createPath: r => `/vehicles/${r.vehicle_id}/schedules`,
+    defaults: vehicle => ({
+      vehicle_id: vehicle ? vehicle.id : null,
+      title: "",
+      category: "maintenance",
+      interval_km: "",
+      interval_months: "",
+      specific_date: "",
+      specific_odometer: "",
+      remind_before_km: 500,
+      remind_before_days: 30,
+      last_odometer: vehicle ? vehicle.current_odometer : "",
+      last_service_date: new Date().toISOString().slice(0, 10),
+      is_active: true
+    }),
+    fields: r => [
+      inputField("title", "Что обслуживаем (масло, фильтры, страховка…)", "text", r.title, { full: true, required: true }),
+      selectField("category", "Категория расхода", categoryOptions(r.category), r.category),
+      selectField("is_active", "Активен", [["true", "Да"], ["false", "Нет"]], String(!!r.is_active), { cast: "bool" }),
+      inputField("interval_km", "Интервал по пробегу, км", "number", r.interval_km, { step: "1", min: 1, cast: "number" }),
+      inputField("interval_months", "Интервал по времени, мес.", "number", r.interval_months, { step: "1", min: 1, cast: "number" }),
+      inputField("specific_odometer", "Конкретный пробег, км", "number", r.specific_odometer, { step: "1", min: 0, cast: "number" }),
+      inputField("specific_date", "Конкретная дата", "date", r.specific_date),
+      inputField("last_odometer", "Пробег последней замены, км", "number", r.last_odometer, { step: "1", min: 0, cast: "number" }),
+      inputField("last_service_date", "Дата последней замены", "date", r.last_service_date),
+      inputField("remind_before_km", "Напомнить заранее, км", "number", r.remind_before_km, { step: "1", min: 0, cast: "number" }),
+      inputField("remind_before_days", "Напомнить заранее, дней", "number", r.remind_before_days, { step: "1", min: 0, cast: "number" })
+    ]
+  }
+};
+
+function rowActions(kind, record, editable = true) {
+  if (!editable) return `<span class="pill" title="Создано автоматически из события">авто</span>`;
+  return `<div class="actions"><button class="btn small" type="button" onclick="openEdit('${kind}', ${record.id})">Изменить</button>
+    <button class="btn small danger" type="button" onclick="deleteRecord('${kind}', ${record.id})">Удалить</button></div>`;
+}
+function renderEditFields(def, record) {
+  return def.fields(record).map(field => {
+    const label = `<label>${esc(field.label)}</label>`;
+    const wrapClass = field.full ? "field-full" : "";
+    if (field.type === "select") {
+      const options = field.options.map(([value, text]) =>
+        `<option value="${esc(value)}" ${String(field.value) === String(value) ? "selected" : ""}>${esc(text)}</option>`).join("");
+      return `<div class="${wrapClass}">${label}<select name="${field.name}">${options}</select></div>`;
+    }
+    if (field.type === "textarea") {
+      return `<div class="${wrapClass}">${label}<textarea name="${field.name}" rows="2">${esc(field.value)}</textarea></div>`;
+    }
+    const attrs = ["step", "min", "max"].filter(key => field[key] !== undefined)
+      .map(key => `${key}="${field[key]}"`).join(" ");
+    return `<div class="${wrapClass}">${label}<input type="${field.type}" name="${field.name}" value="${esc(field.value)}" ${attrs} ${field.required ? "required" : ""}></div>`;
+  }).join("");
+}
+function attachFuelRecalc(form) {
+  const liters = form.elements.liters, price = form.elements.price_per_liter, total = form.elements.total_cost;
+  if (!liters || !price || !total) return;
+  const syncTotal = () => {
+    const l = Number(liters.value), p = Number(price.value);
+    if (l > 0 && p > 0) total.value = (l * p).toFixed(2);
+  };
+  const syncPrice = () => {
+    const l = Number(liters.value), t = Number(total.value);
+    if (l > 0 && t > 0) price.value = (t / l).toFixed(4);
+  };
+  liters.addEventListener("input", syncTotal);
+  price.addEventListener("input", syncTotal);
+  total.addEventListener("input", syncPrice);
+}
+function openModal(def, record, edit) {
+  state.edit = { ...edit, record };
+  const shown = edit.kind === "schedule" && !edit.create
+    ? { ...record, note: stripPresetNote(record.note) } : record;
+  document.getElementById("modalTitle").textContent = edit.create
+    ? (def.createTitle || "Новая запись") : def.title(record);
+  document.getElementById("modalFields").innerHTML = renderEditFields(def, shown);
+  const form = document.getElementById("editForm");
+  form.onsubmit = submitEdit;
+  const deleteBtn = document.getElementById("modalDelete");
+  deleteBtn.style.display = edit.create ? "none" : "";
+  deleteBtn.onclick = edit.create ? null : () => deleteRecord(edit.kind, edit.id);
+  document.getElementById("modalHint").textContent = edit.create
+    ? "Нужен интервал в км и/или месяцах либо конкретная дата/пробег."
+    : (edit.kind === "expense" && record.source_type !== "manual"
+        ? "Расход создан из события — измените исходную запись." : "");
+  if (edit.kind === "fuel") attachFuelRecalc(form);
+  document.getElementById("modal").classList.remove("hidden");
+}
+function openEdit(kind, id) {
+  const def = EDIT_KINDS[kind];
+  const record = state.cache[`${kind}:${id}`];
+  if (!def || !record) { toast("Запись не найдена — обновите страницу", true); return; }
+  openModal(def, record, { kind, id, create: false });
+}
+function openCreateSchedule() {
+  const vehicle = state.vehicles.find(v => v.id === state.vehicleId);
+  if (!vehicle) { toast("Сначала выберите автомобиль", true); return; }
+  const def = EDIT_KINDS.schedule;
+  openModal(def, def.defaults(vehicle), { kind: "schedule", id: null, create: true });
+}
+function closeModal() {
+  document.getElementById("modal").classList.add("hidden");
+  document.getElementById("editForm").onsubmit = null;
+  document.getElementById("modalFields").innerHTML = "";
+  state.edit = null;
+}
+async function submitEdit(event) {
+  event.preventDefault();
+  if (!state.edit) return;
+  const { kind, create, record } = state.edit;
+  const def = EDIT_KINDS[kind];
+  if (!def || !record) return;
+  const payload = {};
+  for (const field of def.fields(record)) {
+    const element = event.target.elements[field.name];
+    if (!element) continue;
+    let value = element.value;
+    if (field.cast === "number") value = value === "" ? null : Number(value);
+    else if (field.cast === "bool") value = value === "true";
+    else if (value === "") value = null;
+    payload[field.name] = value;
+  }
+  if (kind === "schedule") {
+    const marker = presetNote(presetCodeFromNote(record.note));
+    if (marker) payload.note = marker + (payload.note || "");
+  }
+  try {
+    if (create) {
+      await api(def.createPath(record), { method: "POST", body: JSON.stringify(payload) });
+    } else {
+      await api(def.path(record), { method: "PATCH", body: JSON.stringify(payload) });
+    }
+    closeModal();
+    toast(create ? "Запись добавлена" : "Изменения сохранены");
+    await refreshVehicles();
+    render();
+  } catch (error) { toast(error.message, true); }
+}
+async function deleteRecord(kind, id) {
+  const def = EDIT_KINDS[kind];
+  const record = state.cache[`${kind}:${id}`];
+  if (!def || !record) return;
+  if (!confirm(`Удалить запись «${def.title(record)}»? Действие попадёт в аудит.`)) return;
+  try {
+    await api(def.path(record), { method: "DELETE" });
+    closeModal();
+    toast("Запись удалена");
+    await refreshVehicles();
+    render();
+  } catch (error) { toast(error.message, true); }
+}
+
+async function boot() {
+  const imported = consumeKeyFromUrl();
+  const homeBtn = document.getElementById("homeBtn");
+  if (homeBtn) homeBtn.onclick = goHome;
+  document.querySelectorAll("nav button[data-nav]").forEach(btn => btn.onclick = () => nav(btn.dataset.nav));
+  window.addEventListener("hashchange", () => parseHash());
+  try {
+    const [settings, options, vehicles, overview] = await Promise.all([
+      api("/settings"), api("/meta/options"), api("/vehicles"), api("/family/overview")
+    ]);
+    state.settings = settings; state.options = options; state.vehicles = vehicles.items; state.overview = overview;
+  } catch (error) {
+    toast("Не удалось загрузить данные: " + error.message, true);
+  }
+  parseHash();
+  if (imported) toast("API-ключ сохранён в браузере");
+}
+function parseHash() {
+  const parts = (location.hash || "#/dashboard").replace(/^#\/?/, "").split("/");
+  if (parts[0] === "vehicle" && parts[1]) {
+    state.route = "vehicle"; state.vehicleId = Number(parts[1]);
+    if (parts[2]) state.tab = parts[2];
+  } else if (["dashboard", "add", "expenses", "reports", "settings", "intervals"].includes(parts[0])) {
+    state.route = parts[0];
+  } else { state.route = "dashboard"; }
+  render();
+}
+async function refreshVehicles() {
+  const [vehicles, overview] = await Promise.all([api("/vehicles"), api("/family/overview")]);
+  state.vehicles = vehicles.items; state.overview = overview;
+}
+function markNav() {
+  document.querySelectorAll("nav button").forEach(btn => {
+    btn.classList.toggle("active", btn.dataset.nav === state.route || (state.route === "vehicle" && btn.dataset.nav === "dashboard"));
+  });
+}
+async function render() {
+  markNav();
+  const app = document.getElementById("app");
+  if (state.route === "add") return renderAdd(app);
+  if (state.route === "expenses") return renderExpenses(app);
+  if (state.route === "reports") return renderReports(app);
+  if (state.route === "settings") return renderSettings(app);
+  if (state.route === "intervals") return renderIntervals(app);
+  if (state.route === "vehicle") return renderVehicle(app);
+  return renderDashboard(app);
+}
+
+async function renderDashboard(app) {
+  app.innerHTML = `<div class="toolbar"><button class="btn primary" onclick="nav('add')">＋ Добавить запись</button>
+    <button class="btn" onclick="nav('reports')">Скачать Excel</button>
+    <span class="muted" style="margin-left:auto">Обновлено ${new Date().toLocaleTimeString("ru-RU")}</span></div>
+    <div class="stat-row" id="familyStats"></div>
+    <div class="grid" style="margin-top:16px" id="vehicleCards"><div class="empty">Загрузка…</div></div>
+    <h2 class="section-title">Ближайшее обслуживание</h2>
+    <div class="card" id="familyReminders"><div class="empty">Загрузка…</div></div>`;
+  try {
+    const [family, reminders] = await Promise.all([api("/family/statistics"), api("/family/reminders")]);
+    const t = family.totals;
+    document.getElementById("familyStats").innerHTML = `
+      <div class="stat"><div class="label">Автомобилей</div><div class="value">${t.vehicles_count}</div></div>
+      <div class="stat"><div class="label">Топливо</div><div class="value">${money(t.fuel_cost, t.currency)}</div></div>`;
+    document.getElementById("vehicleCards").innerHTML = family.vehicles.map(v => {
+      const oil = v.maintenance.oil_status || {};
+      return `<div class="card vehicle-card" onclick="openVehicle(${v.vehicle_id})">
+        <div class="vehicle-title"><h2>${esc(v.name)}</h2>${badge(oil.status)}</div>
+        <div class="big">${num(v.current_odometer, 0)} <span class="muted" style="font-size:15px">км</span></div>
+        <div class="metric"><span>Пробег за период</span><strong>${num(v.mileage.period_distance, 0)} км</strong></div>
+        <div class="metric"><span>Последняя заправка</span><strong>${v.last_refueling ? dateRu(v.last_refueling.date) : "—"}</strong></div>
+        <div class="metric"><span>Бак / топливо</span><strong>${vehicleFuelInfo(v)}</strong></div>
+        <div class="metric"><span>Средний расход</span><strong>${v.fuel.average_consumption ? num(v.fuel.average_consumption) + " л/100" : "нет данных"}</strong></div>
+        <div class="metric"><span>Расходы за период</span><strong>${money(v.expenses.total, v.expenses.currency)}</strong></div>
+        <div class="metric"><span>След. замена масла</span><strong>${oil.due_odometer ? num(oil.due_odometer, 0) + " км / " + dateRu(oil.due_date) : "не задано"}</strong></div>
+      </div>`;
+    }).join("") || `<div class="empty">Нет автомобилей</div>`;
+    document.getElementById("familyReminders").innerHTML = reminders.length ? reminders.map(r => {
+      const v = state.vehicles.find(x => x.id === r.vehicle_id);
+      return `<div class="metric"><span>${esc(v ? v.name : "Авто")} · ${esc(r.title)} ${badge(r.status)}</span><strong>${r.due_odometer ? num(r.due_odometer, 0) + " км" : ""} ${r.due_date ? "· " + dateRu(r.due_date) : ""}</strong></div>`;
+    }).join("") : `<div class="empty">Плановое обслуживание не требует внимания</div>`;
+  } catch (error) { toast(error.message, true); }
+}
+function openVehicle(id) { state.tab = "overview"; location.hash = `#/vehicle/${id}`; }
+
+async function renderVehicle(app) {
+  const vehicle = state.vehicles.find(v => v.id === state.vehicleId);
+  app.innerHTML = `<div class="toolbar"><button class="btn" onclick="nav('dashboard')">← Назад</button>
+    <div><h2 style="margin:0">${esc(vehicle ? vehicle.name : "Автомобиль")}</h2>
+      <div class="muted">${vehicle ? vehicleFuelInfo(vehicle) : ""}</div></div>
+    <button class="btn primary" onclick="nav('add')" style="margin-left:auto">＋ Запись</button></div>
+    <div id="vehicleBody"><div class="empty">Загрузка…</div></div>`;
+  try {
+    const [stats, fuel, mileage, expenses, oil, maintenance, repairs, scheduleList, statusList] = await Promise.all([
+      api(`/vehicles/${state.vehicleId}/statistics`),
+      api(`/vehicles/${state.vehicleId}/fuel?limit=200`),
+      api(`/vehicles/${state.vehicleId}/mileage?limit=500`),
+      api(`/vehicles/${state.vehicleId}/expenses?limit=5000`),
+      api(`/vehicles/${state.vehicleId}/oil?limit=100`),
+      api(`/vehicles/${state.vehicleId}/maintenance?limit=100`),
+      api(`/vehicles/${state.vehicleId}/repairs?limit=100`),
+      api(`/vehicles/${state.vehicleId}/schedules`),
+      api(`/vehicles/${state.vehicleId}/reminders?include_ok=true`)
+    ]);
+    state.cache = {};
+    for (const [kind, page] of [["fuel", fuel], ["mileage", mileage], ["expense", expenses], ["oil", oil], ["maintenance", maintenance], ["repair", repairs]]) {
+      for (const record of page.items) state.cache[`${kind}:${record.id}`] = record;
+    }
+    for (const record of scheduleList) state.cache[`schedule:${record.id}`] = record;
+    const scheduleStatus = new Map(statusList.map(item => [item.schedule.id, item]));
+    const tabs = `<div class="tabs">
+      <button data-tab="overview" class="${state.tab === "overview" ? "active" : ""}" onclick="setTab('overview')">Обзор</button>
+      <button data-tab="mileage" class="${state.tab === "mileage" ? "active" : ""}" onclick="setTab('mileage')">Пробег</button>
+      <button data-tab="fuel" class="${state.tab === "fuel" ? "active" : ""}" onclick="setTab('fuel')">Заправки</button>
+      <button data-tab="maintenance" class="${state.tab === "maintenance" ? "active" : ""}" onclick="setTab('maintenance')">Обслуживание</button>
+      <button data-tab="schedules" class="${state.tab === "schedules" ? "active" : ""}" onclick="setTab('schedules')">Регламент</button>
+      <button data-tab="expenses" class="${state.tab === "expenses" ? "active" : ""}" onclick="setTab('expenses')">Все траты</button>
+    </div>`;
+    let body = "";
+    if (state.tab === "fuel") {
+      body = `<div class="card"><h3>История заправок</h3><div class="table-wrap"><table><thead><tr>
+        <th>Дата</th><th>Пробег</th><th>Литры</th><th>Цена/л</th><th>Сумма</th><th>Топливо</th><th>АЗС</th><th>Полный бак</th><th>Расход</th><th></th></tr></thead><tbody>
+        ${fuel.items.map(r => `<tr><td>${dateRu(r.event_date)}</td><td>${num(r.odometer,0)}</td><td>${num(r.liters,2)}</td>
+          <td>${money(r.price_per_liter, r.currency)}</td><td>${money(r.total_cost, r.currency)}</td>
+          <td>${esc(r.fuel_type || "—")}</td><td>${esc(r.station_name || "—")}</td><td>${r.is_full_tank ? "да" : "нет"}</td>
+          <td>${(() => { const rec = stats.fuel.records.find(x => x.id === r.id); return rec && rec.consumption ? num(rec.consumption) : "—"; })()}</td>
+          <td class="actions-cell">${rowActions("fuel", r)}</td></tr>`).join("") || `<tr><td colspan="10" class="empty">Нет заправок</td></tr>`}
+        </tbody></table></div></div>`;
+    } else if (state.tab === "mileage") {
+      body = `<div class="card"><h3>История пробега</h3><div class="table-wrap"><table><thead><tr>
+        <th>Дата</th><th>Пробег</th><th>Источник</th><th>Комментарий</th><th></th></tr></thead><tbody>
+        ${mileage.items.map(r => `<tr><td>${dateRu(r.event_date)}</td><td>${num(r.odometer,0)} км</td>
+          <td>${esc(MILEAGE_SOURCE_LABELS[r.source] || r.source)}</td><td>${esc(r.note || "—")}</td>
+          <td class="actions-cell">${rowActions("mileage", r)}</td></tr>`).join("") || `<tr><td colspan="5" class="empty">Нет записей пробега</td></tr>`}
+        </tbody></table></div></div>`;
+    } else if (state.tab === "maintenance") {
+      const oilRows = oil.items.map(r => `<tr><td>${dateRu(r.event_date)}</td><td>${num(r.odometer,0)} км</td>
+        <td>${esc([r.brand, r.oil_name, r.viscosity].filter(Boolean).join(" · ") || "—")}</td>
+        <td>${r.volume_l !== null ? num(r.volume_l,2) + " л" : "—"}</td><td>${money(r.total_cost, r.currency)}</td>
+        <td>${esc(r.service_name || "—")}</td><td class="actions-cell">${rowActions("oil", r)}</td></tr>`).join("")
+        || `<tr><td colspan="7" class="empty">Нет замен масла</td></tr>`;
+      const maintenanceRows = maintenance.items.map(r => `<tr><td>${dateRu(r.event_date)}</td><td>${num(r.odometer,0)} км</td>
+        <td>${esc(r.title)}</td><td>${money(r.parts_cost, r.currency)}</td><td>${money(r.labor_cost, r.currency)}</td>
+        <td>${money(r.total_cost, r.currency)}</td><td>${esc(r.service_name || "—")}</td>
+        <td class="actions-cell">${rowActions("maintenance", r)}</td></tr>`).join("")
+        || `<tr><td colspan="8" class="empty">Нет записей ТО</td></tr>`;
+      const repairRows = repairs.items.map(r => `<tr><td>${dateRu(r.event_date)}</td><td>${num(r.odometer,0)} км</td>
+        <td>${esc(r.title)}</td><td>${money(r.parts_cost, r.currency)}</td><td>${money(r.labor_cost, r.currency)}</td>
+        <td>${money(r.total_cost, r.currency)}</td><td>${esc(r.description || r.service_name || "—")}</td>
+        <td class="actions-cell">${rowActions("repair", r)}</td></tr>`).join("")
+        || `<tr><td colspan="8" class="empty">Нет ремонтов</td></tr>`;
+      body = `<div class="card"><h3>Замена масла</h3><div class="table-wrap"><table><thead><tr>
+          <th>Дата</th><th>Пробег</th><th>Масло</th><th>Объём</th><th>Стоимость</th><th>Сервис</th><th></th></tr></thead>
+          <tbody>${oilRows}</tbody></table></div></div>
+        <div class="card" style="margin-top:16px"><h3>Техническое обслуживание</h3><div class="table-wrap"><table><thead><tr>
+          <th>Дата</th><th>Пробег</th><th>Работа</th><th>Запчасти</th><th>Работа</th><th>Итого</th><th>Сервис</th><th></th></tr></thead>
+          <tbody>${maintenanceRows}</tbody></table></div></div>
+        <div class="card" style="margin-top:16px"><h3>Ремонты</h3><div class="table-wrap"><table><thead><tr>
+          <th>Дата</th><th>Пробег</th><th>Работа</th><th>Запчасти</th><th>Работа</th><th>Итого</th><th>Описание</th><th></th></tr></thead>
+          <tbody>${repairRows}</tbody></table></div></div>`;
+    } else if (state.tab === "schedules") {
+      const intervalText = r => [
+        r.interval_km ? num(r.interval_km, 0) + " км" : null,
+        r.interval_months ? r.interval_months + " мес." : null
+      ].filter(Boolean).join(" / ")
+        || (r.specific_odometer ? num(r.specific_odometer, 0) + " км" : "")
+        || (r.specific_date ? dateRu(r.specific_date) : "—");
+      const remainingText = item => {
+        if (!item) return "—";
+        const parts = [];
+        if (item.remaining_km !== null && item.remaining_km !== undefined) {
+          const km = Number(item.remaining_km);
+          parts.push((km >= 0 ? "через " : "просрочено на ") + num(Math.abs(km), 0) + " км");
+        }
+        if (item.remaining_days !== null && item.remaining_days !== undefined) {
+          const days = Number(item.remaining_days);
+          parts.push((days >= 0 ? "через " : "просрочено на ") + Math.abs(days) + " дн.");
+        }
+        return parts.join(" · ") || "—";
+      };
+      const statusCell = r => {
+        if (!r.is_active) return `<span class="pill">выключен</span>`;
+        const item = scheduleStatus.get(r.id);
+        if (!item) return `<span class="pill">—</span>`;
+        const cls = item.status === "overdue" ? "bad" : item.status === "due_soon" ? "warn" : "ok";
+        const text = item.status === "overdue" ? "просрочено" : item.status === "due_soon" ? "скоро" : "в норме";
+        return `<span class="pill ${cls}" title="${esc(item.message)}">${text}</span>`;
+      };
+      const scheduleRows = scheduleList.map(r => {
+        const item = scheduleStatus.get(r.id);
+        const due = item
+          ? [item.due_odometer ? num(item.due_odometer, 0) + " км" : null,
+             item.due_date ? dateRu(item.due_date) : null].filter(Boolean).join(" · ") || "—"
+          : "—";
+        return `<tr>
+          <td>${esc(r.title)}</td>
+          <td>${esc(categoryLabel(r.category))}</td>
+          <td>${intervalText(r)}</td>
+          <td>${remainingText(item)}</td>
+          <td>${due}</td>
+          <td>${statusCell(r)}</td>
+          <td class="actions-cell">${rowActions("schedule", r)}</td>
+        </tr>`;
+      }).join("") || `<tr><td colspan="7" class="empty">Регламент пока не задан — добавьте масло, фильтры, страховку…</td></tr>`;
+      body = `<div class="card"><h3>Регламент обслуживания</h3>
+        <p class="muted">Задайте интервал в километрах и/или месяцах. Следующий срок считается от последнего пробега/даты, напоминания показываются на главной. Готовый список работ — на странице «Интервалы ТО».</p>
+        <div class="toolbar"><button class="btn primary" onclick="openCreateSchedule()">＋ Новый регламент</button>
+          <button class="btn" onclick="nav('intervals')">Интервалы ТО</button></div>
+        <div class="table-wrap"><table><thead><tr>
+          <th>Что обслуживаем</th><th>Категория</th><th>Интервал</th><th>Осталось</th><th>Следующий срок</th><th>Статус</th><th></th>
+        </tr></thead><tbody>${scheduleRows}</tbody></table></div></div>`;
+    } else if (state.tab === "expenses") {
+      const summary = stats.expenses;
+      const eventSourceTypes = ["fuel", "oil", "maintenance", "repair"];
+      const spendRows = expenses.items.map(r => {
+        const isEvent = eventSourceTypes.includes(r.source_type);
+        const odometer = isEvent && r.odometer !== null && r.odometer !== undefined
+          ? num(r.odometer, 0) + " км" : "—";
+        return `<tr><td>${dateRu(r.event_date)}</td><td>${esc(expenseEventLabel(r))}</td>
+          <td>${odometer}</td><td>${money(r.amount, r.currency)}</td>
+          <td class="actions-cell">${rowActions("expense", r, r.source_type === "manual")}</td></tr>`;
+      }).join("") || `<tr><td colspan="5" class="empty">Нет трат</td></tr>`;
+      body = `<div class="card"><h3>Все траты <span class="muted" style="font-weight:400">· итого ${money(summary.total, summary.currency)}</span></h3>
+        <div class="table-wrap"><table><thead><tr>
+          <th>Дата</th><th>Тип события</th><th>Одометр</th><th>Сумма</th><th></th></tr></thead><tbody>
+          ${spendRows}
+        </tbody></table></div></div>`;
+    } else {
+      const oil = stats.maintenance.oil_status;
+      const m = stats.maintenance;
+      body = `<div class="stat-row">
+        <div class="stat"><div class="label">Текущий пробег</div><div class="value">${num(stats.vehicle.current_odometer,0)} км</div></div>
+        <div class="stat"><div class="label">Средний расход</div><div class="value">${stats.fuel.average_consumption ? num(stats.fuel.average_consumption) + " л/100" : "нет данных"}</div></div>
+        <div class="stat"><div class="label">Расходы за период</div><div class="value">${money(stats.expenses.total, stats.expenses.currency)}</div></div>
+        <div class="stat"><div class="label">Стоимость 1 км</div><div class="value">${stats.expenses.cost_per_km ? money(stats.expenses.cost_per_km, stats.expenses.currency) : "—"}</div></div>
+      </div>
+      <div class="split" style="margin-top:16px">
+        <div class="card"><h3>Пробег</h3>${lineChart(mileage.items.slice().reverse().map(r => ({ x: r.event_date, y: r.odometer })), "Пробег, км")}
+          <div class="metric"><span>Пробег за период</span><strong>${num(stats.mileage.period_distance,0)} км</strong></div>
+          <div class="metric"><span>В среднем в день</span><strong>${num(stats.mileage.average_daily)} км</strong></div></div>
+        <div class="card"><h3>Расход топлива</h3>${lineChart(stats.fuel.series.map(r => ({ x: r.date, y: r.consumption })), "л/100 км")}
+          <div class="metric"><span>Стоимость 100 км</span><strong>${stats.fuel.cost_per_100km ? money(stats.fuel.cost_per_100km, stats.vehicle.currency) : "—"}</strong></div>
+          <div class="metric"><span>Заправок</span><strong>${stats.fuel.refuelings_count}</strong></div></div>
+      </div>
+      <div class="split" style="margin-top:16px">
+        <div class="card"><h3>Замена масла ${badge(oil.status)}</h3>
+          <div class="metric"><span>Последняя</span><strong>${m.last_oil_change ? dateRu(m.last_oil_change.date) : "—"}</strong></div>
+          <div class="metric"><span>Следующая по пробегу</span><strong>${oil.due_odometer ? num(oil.due_odometer,0) + " км" : "—"}</strong></div>
+          <div class="metric"><span>Следующая по дате</span><strong>${dateRu(oil.due_date)}</strong></div>
+          <div class="metric"><span>Осталось</span><strong>${oil.remaining_km !== null ? num(oil.remaining_km,0) + " км" : ""} ${oil.remaining_days !== null ? "· " + oil.remaining_days + " дн." : ""}</strong></div>
+          <div class="muted" style="margin-top:10px">${esc(oil.message)}</div></div>
+        <div class="card"><h3>Обслуживание и ремонт</h3>
+          <div class="metric"><span>Последнее ТО</span><strong>${m.last_maintenance ? dateRu(m.last_maintenance.date) : "—"}</strong></div>
+          <div class="metric"><span>Последний ремонт</span><strong>${m.last_repair ? dateRu(m.last_repair.date) : "—"}</strong></div>
+          <div class="metric"><span>Плановых напоминаний</span><strong>${m.schedules_count}</strong></div>
+          ${stats.reminders.slice(0,4).map(r => `<div class="metric"><span>${esc(r.title)} ${badge(r.status)}</span><strong>${r.remaining_km !== null ? num(r.remaining_km,0) + " км" : ""}</strong></div>`).join("")}
+        </div>
+      </div>`;
+    }
+    document.getElementById("vehicleBody").innerHTML = tabs + body;
+  } catch (error) { toast(error.message, true); }
+}
+function setTab(tab) { state.tab = tab; location.hash = `#/vehicle/${state.vehicleId}/${tab}`; }
+
+function eventGroup(code) {
+  if (code === "refueling") return "fuel";
+  if (code === "oil_change") return "oil";
+  if (["engine_repair","transmission_repair","suspension_repair","brake_repair","electrical_repair"].includes(code)) return "repair";
+  if (["oil_filter","air_filter","cabin_filter","spark_plugs","brake_pads","brake_discs","tires","tire_service","battery","maintenance"].includes(code)) return "maintenance";
+  return "expense";
+}
+function eventExpenseCategory(code) {
+  const categories = state.options?.expense_categories || [];
+  const hasCategory = value => categories.some(c => c.code === value);
+  const mapped = state.options?.event_categories?.[code];
+  if (mapped && hasCategory(mapped)) return mapped;
+  if (code === "other_expense" || code === "other") return "other";
+  if (hasCategory(code)) return code;
+  if (code === "oil_change") return "oil";
+  if (code === "refueling") return "fuel";
+  return null;
+}
+function setOdometerField(visible, required) {
+  const wrap = document.getElementById("odometerField");
+  const input = wrap.querySelector('input[name="odometer"]');
+  wrap.classList.toggle("hidden", !visible);
+  input.required = visible && required;
+  input.disabled = !visible;
+  if (!visible) input.value = "";
+}
+function renderAdd(app) {
+  if (!state.options || !state.vehicles.length) {
+    app.innerHTML = `<div class="card"><h2>Нет данных для формы</h2><p class="muted">Проверьте API-ключ в настройках.</p></div>`; return;
+  }
+  app.innerHTML = `<h2 class="section-title" style="margin-top:0">Добавить запись</h2>
+  <div class="card"><form id="addForm" novalidate>
+    <div class="form-grid">
+      <div><label>Автомобиль</label><select name="vehicle_id" required>${state.vehicles.map(v => `<option value="${v.id}">${esc(v.name)}</option>`).join("")}</select></div>
+      <div><label>Тип события</label><select name="event_type" id="eventType">
+        <option value="mileage">Пробег (одометр)</option>
+        ${state.options.event_types.map(e => `<option value="${e.code}">${esc(e.label)}</option>`).join("")}</select></div>
+      <div><label>Дата</label><input type="date" name="event_date" value="${new Date().toISOString().slice(0,10)}" required></div>
+      <div id="odometerField"><label>Пробег, км</label><input type="number" step="0.1" min="0" name="odometer" required></div>
+    </div>
+    <div id="dynamicFields" style="margin-top:16px"></div>
+    <div style="margin-top:16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="btn primary" type="submit">Сохранить</button>
+      <span class="muted" id="addStatus">Данные пишутся в SQL, статистика и сенсоры обновляются автоматически.</span></div>
+  </form></div>`;
+  const type = document.getElementById("eventType");
+  type.onchange = () => { renderDynamic(type.value); setAddStatus(""); };
+  document.getElementById("addForm").onsubmit = submitAdd;
+  renderDynamic(type.value);
+}
+function renderDynamic(code) {
+  const box = document.getElementById("dynamicFields");
+  const group = eventGroup(code);
+  if (code === "mileage") {
+    setOdometerField(true, true); box.innerHTML = `<div class="muted">Будет записано показание одометра. Уменьшение пробега требует подтверждения.</div>`; return;
+  }
+  if (group === "expense") {
+    setOdometerField(false, false);
+    const defaultCategory = eventExpenseCategory(code) || "other";
+    box.innerHTML = `<input type="hidden" name="category" value="${esc(defaultCategory)}">
+      <div class="form-grid"><div><label>Сумма</label><input type="number" name="amount" step="0.01" min="0.01" inputmode="decimal" placeholder="0" required></div></div>`;
+    return;
+  }
+  setOdometerField(true, true);
+  if (group === "fuel") {
+    box.innerHTML = `<div class="form-grid">
+      <div><label>Литры</label><input type="number" name="liters" step="0.001" min="0.001" required></div>
+      <div><label>Цена за литр</label><input type="number" name="price_per_liter" step="0.0001" min="0" placeholder="или сумма"></div>
+      <div><label>Общая стоимость</label><input type="number" name="total_cost" step="0.01" min="0" placeholder="рассчитается"></div>
+      <div><label>Тип топлива</label><select name="fuel_type">${fuelTypeOptions("").map(([value, text]) => `<option value="${esc(value)}">${esc(text)}</option>`).join("")}</select></div>
+      <div><label>АЗС</label><input name="station_name"></div>
+      <div><label>Полный бак</label><select name="is_full_tank"><option value="true">Да</option><option value="false">Нет</option></select></div>
+    </div>`;
+    return;
+  }
+  if (group === "oil") {
+    box.innerHTML = `<div class="form-grid">
+      <div><label>Марка масла</label><input name="brand"></div>
+      <div><label>Масло</label><input name="oil_name"></div>
+      <div><label>Вязкость</label><input name="viscosity" placeholder="5W-30"></div>
+      <div><label>Объём, л</label><input type="number" step="0.001" name="volume_l" min="0"></div>
+      <div><label>Стоимость масла</label><input type="number" step="0.01" name="oil_cost" min="0"></div>
+      <div><label>Стоимость фильтра</label><input type="number" step="0.01" name="filter_cost" min="0"></div>
+      <div><label>Работа</label><input type="number" step="0.01" name="labor_cost" min="0"></div>
+      <div><label>Интервал, км</label><input type="number" step="1" name="interval_km" min="1"></div>
+      <div><label>Интервал, месяцев</label><input type="number" step="1" name="interval_months" min="1"></div>
+      <div><label>Сервис</label><input name="service_name"></div>
+    </div>`;
+    return;
+  }
+  box.innerHTML = `<div class="form-grid">
+    <div class="field-full"><label>Название работы</label><input name="title" value="${esc(state.options.event_types.find(e => e.code === code)?.label || "")}" required></div>
+    <div><label>Стоимость запчастей</label><input type="number" step="0.01" name="parts_cost" min="0"></div>
+    <div><label>Стоимость работы</label><input type="number" step="0.01" name="labor_cost" min="0"></div>
+    <div><label>Сервис</label><input name="service_name"></div>
+    <div><label>Категория расхода</label><select name="category">${state.options.expense_categories.map(c => `<option value="${c.code}" ${c.code === (eventExpenseCategory(code) || (group === "repair" ? "repair" : "maintenance")) ? "selected" : ""}>${esc(c.label)}</option>`).join("")}</select></div>
+    <div class="field-full"><label>Позиции (название;цена — по одной в строке)</label><textarea name="items" rows="2" placeholder="Масло;45&#10;Фильтр;12"></textarea></div>
+  </div>`;
+}
+function parseItems(text) {
+  return String(text || "").split(/\n+/).map(line => line.trim()).filter(Boolean).map(line => {
+    const [name, price] = line.split(";");
+    return { name: (name || "").trim(), quantity: 1, unit_price: Number((price || "0").replace(",", ".")) || 0 };
+  }).filter(item => item.name);
+}
+function numOrNull(value) {
+  const text = String(value ?? "").replace(",", ".").trim();
+  if (text === "") return null;
+  const number = Number(text);
+  return Number.isFinite(number) ? number : null;
+}
+function setAddStatus(message, isError = false) {
+  const el = document.getElementById("addStatus");
+  if (!el) return;
+  el.textContent = message || "Данные пишутся в SQL, статистика и сенсоры обновляются автоматически.";
+  el.style.color = isError ? "var(--bad)" : "";
+}
+async function submitAdd(event) {
+  event.preventDefault();
+  const form = event.target;
+  const submitBtn = form.querySelector('button[type="submit"]');
+  if (submitBtn && submitBtn.disabled) return;
+  const data = new FormData(form);
+  const vehicleId = Number(data.get("vehicle_id"));
+  const code = data.get("event_type");
+  const group = eventGroup(code);
+  const eventDate = data.get("event_date");
+  const odometer = numOrNull(data.get("odometer"));
+  let path, payload;
+  try {
+    if (!vehicleId) throw new Error("Выберите автомобиль");
+    if (!eventDate) throw new Error("Укажите дату");
+    if (code === "mileage") {
+      if (odometer === null) throw new Error("Укажите пробег");
+      path = `/vehicles/${vehicleId}/mileage`;
+      payload = { event_date: eventDate, odometer, source: "manual" };
+    } else if (group === "fuel") {
+      if (odometer === null) throw new Error("Укажите пробег");
+      const liters = numOrNull(data.get("liters"));
+      if (liters === null || liters <= 0) throw new Error("Укажите количество литров");
+      const pricePerLiter = numOrNull(data.get("price_per_liter"));
+      const totalCost = numOrNull(data.get("total_cost"));
+      if (!pricePerLiter && !totalCost) throw new Error("Укажите цену за литр или общую стоимость");
+      path = `/vehicles/${vehicleId}/fuel`;
+      payload = { event_date: eventDate, odometer, liters,
+        price_per_liter: pricePerLiter, total_cost: totalCost,
+        fuel_type: data.get("fuel_type") || null, station_name: data.get("station_name") || null,
+        is_full_tank: data.get("is_full_tank") === "true" };
+    } else if (group === "oil") {
+      if (odometer === null) throw new Error("Укажите пробег");
+      path = `/vehicles/${vehicleId}/oil`;
+      payload = { event_date: eventDate, odometer, brand: data.get("brand") || null,
+        oil_name: data.get("oil_name") || null, viscosity: data.get("viscosity") || null,
+        volume_l: numOrNull(data.get("volume_l")),
+        oil_cost: numOrNull(data.get("oil_cost")) ?? 0, filter_cost: numOrNull(data.get("filter_cost")) ?? 0,
+        labor_cost: numOrNull(data.get("labor_cost")) ?? 0, interval_km: numOrNull(data.get("interval_km")),
+        interval_months: numOrNull(data.get("interval_months")),
+        service_name: data.get("service_name") || null };
+    } else if (group === "maintenance" || group === "repair") {
+      if (odometer === null) throw new Error("Укажите пробег");
+      const title = String(data.get("title") || "").trim();
+      if (!title) throw new Error("Укажите название работы");
+      path = `/vehicles/${vehicleId}/${group === "repair" ? "repairs" : "maintenance"}`;
+      payload = { event_date: eventDate, odometer, title, category: data.get("category") || group,
+        parts_cost: numOrNull(data.get("parts_cost")) ?? 0, labor_cost: numOrNull(data.get("labor_cost")) ?? 0,
+        service_name: data.get("service_name") || null, items: parseItems(data.get("items")) };
+    } else {
+      const amount = numOrNull(data.get("amount"));
+      if (amount === null || amount <= 0) throw new Error("Укажите сумму расхода больше нуля");
+      const category = data.get("category") || eventExpenseCategory(code) || "other";
+      path = `/vehicles/${vehicleId}/expenses`;
+      payload = { event_date: eventDate, odometer, category, amount, description: null };
+    }
+    setAddStatus("Сохранение…");
+    if (submitBtn) submitBtn.disabled = true;
+    await api(path, { method: "POST", body: JSON.stringify(payload) });
+    toast("Запись сохранена");
+    try { await refreshVehicles(); } catch (_) {}
+    nav("dashboard");
+  } catch (error) {
+    toast(error.message, true);
+    setAddStatus(error.message, true);
+  } finally {
+    if (submitBtn) submitBtn.disabled = false;
+  }
+}
+
+async function renderExpenses(app) {
+  app.innerHTML = `<h2 class="section-title" style="margin-top:0">Расходы семьи</h2><div id="expenseBody"><div class="empty">Загрузка…</div></div>`;
+  try {
+    const [family, comparison] = await Promise.all([api("/family/statistics"), api("/family/comparison")]);
+    const e = family.expenses;
+    document.getElementById("expenseBody").innerHTML = `
+      <div class="stat-row">
+        <div class="stat"><div class="label">Всего</div><div class="value">${money(e.total, e.currency)}</div></div>
+        <div class="stat"><div class="label">Записей</div><div class="value">${e.expense_count}</div></div>
+        <div class="stat"><div class="label">Стоимость 1 км</div><div class="value">${e.cost_per_km ? money(e.cost_per_km, e.currency) : "—"}</div></div>
+      </div>
+      <h3 class="section-title">Сравнение автомобилей</h3>
+      <div class="card"><div class="table-wrap"><table><thead><tr><th>Показатель</th>${comparison.map(r => `<th>${esc(r.name)}</th>`).join("")}</tr></thead><tbody>
+        ${[["Пробег за период, км","period_distance"],["Заправок","refuelings_count"],["Топливо","fuel_cost"],["Средний расход","average_consumption"],["Стоимость 100 км","cost_per_100km"],["Обслуживание","maintenance_cost"],["Ремонт","repair_cost"],["Всего расходов","total_expenses"],["Стоимость 1 км","cost_per_km"]].map(([label,key]) =>
+          `<tr><td>${label}</td>${comparison.map(r => `<td>${r[key] === null || r[key] === undefined ? "Нет данных" : key.includes("cost") || key.includes("fuel") || key.includes("expenses") ? money(r[key], r.currency) : num(r[key])}</td>`).join("")}</tr>`).join("")}
+      </tbody></table></div></div>`;
+  } catch (error) { toast(error.message, true); }
+}
+
+function renderReports(app) {
+  app.innerHTML = `<h2 class="section-title" style="margin-top:0">Excel, CSV и резервные копии</h2>
+  <div class="split">
+    <div class="card"><h3>Excel-отчёт</h3><p class="muted">Отдельная книга для каждого автомобиля или общий семейный отчёт. Форматирование, фильтры, итоги и графики.</p>
+      <div class="toolbar" style="margin:0">${state.vehicles.map(v => `<button class="btn" onclick="exportExcel(${v.id})">${esc(v.name)}</button>`).join("")}
+      <button class="btn primary" onclick="exportExcel(null)">Семейный отчёт</button></div></div>
+    <div class="card"><h3>CSV</h3><p class="muted">Отдельные таблицы для Excel/Google Sheets.</p>
+      <div class="toolbar" style="margin:0">${state.vehicles.map(v => `<button class="btn" onclick="exportCsv(${v.id}, 'fuel')">Заправки · ${esc(v.name)}</button>`).join("")}</div></div>
+  </div>
+  <div class="split" style="margin-top:16px">
+    <div class="card"><h3>Резервная копия</h3><p class="muted">SQLite + все загруженные документы, с проверкой SHA-256.</p>
+      <button class="btn primary" onclick="createBackup()">Создать и скачать</button></div>
+    <div class="card"><h3>Документы</h3><p class="muted">Загрузите чек, фото одометра или PDF. Файл хранится вне базы.</p>
+      <form id="uploadForm" class="form-grid"><div><label>Автомобиль</label><select name="vehicle_id">${state.vehicles.map(v => `<option value="${v.id}">${esc(v.name)}</option>`).join("")}</select></div>
+      <div><label>Файл</label><input type="file" name="file" required></div>
+      <div><button class="btn" type="submit">Загрузить</button></div></form></div>
+  </div>`;
+  document.getElementById("uploadForm").onsubmit = async e => {
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    try { await api("/documents/upload", { method: "POST", body: fd }); toast("Документ загружен"); }
+    catch (error) { toast(error.message, true); }
+  };
+}
+async function downloadBlob(url, filename) {
+  const headers = getKey() ? { "X-API-Key": getKey() } : {};
+  const response = await fetch(url, { headers });
+  if (!response.ok) throw new Error("Не удалось скачать файл");
+  const blob = await response.blob();
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(blob);
+  link.download = filename || "download";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 4000);
+}
+async function exportExcel(vehicleId) {
+  try {
+    const result = await api("/reports/excel", { method: "POST", body: JSON.stringify({ vehicle_id: vehicleId, period: "all" }) });
+    await downloadBlob(API + result.download_url.replace(/^\/api\/v1/, ""), result.filename);
+    toast("Excel готов: " + result.filename);
+  } catch (error) { toast(error.message, true); }
+}
+async function exportCsv(vehicleId, entity) {
+  try { await downloadBlob(`${API}/reports/csv?entity=${entity}&vehicle_id=${vehicleId}`, `${entity}.csv`); }
+  catch (error) { toast(error.message, true); }
+}
+async function createBackup() {
+  try {
+    const result = await api("/backup", { method: "POST" });
+    await downloadBlob(API + result.download_url.replace(/^\/api\/v1/, ""), result.filename);
+    toast("Резервная копия: " + result.filename);
+  } catch (error) { toast(error.message, true); }
+}
+
+function selectIntervalsVehicle(value) {
+  state.vehicleId = Number(value);
+  render();
+}
+function togglePresetRow(checkbox) {
+  const row = checkbox.closest(".preset-row");
+  row.classList.toggle("off", !checkbox.checked);
+  row.querySelectorAll('input[type="number"]').forEach(input => { input.disabled = !checkbox.checked; });
+}
+async function renderIntervals(app) {
+  const vehicles = state.vehicles || [];
+  const presets = maintenancePresets();
+  if (!vehicles.length) {
+    app.innerHTML = `<div class="toolbar"><button class="btn" onclick="nav('settings')">← Настройки</button>
+      <h2 style="margin:0">Интервалы ТО</h2></div>
+      <div class="card"><div class="empty">Сначала добавьте автомобиль в настройках.</div></div>`;
+    return;
+  }
+  if (!presets.length) {
+    app.innerHTML = `<div class="toolbar"><button class="btn" onclick="nav('settings')">← Настройки</button>
+      <h2 style="margin:0">Интервалы ТО</h2></div>
+      <div class="card"><div class="empty">Справочник интервалов не загрузился — обновите страницу.</div></div>`;
+    return;
+  }
+  const vehicleId = vehicles.some(v => v.id === state.vehicleId) ? state.vehicleId : vehicles[0].id;
+  state.vehicleId = vehicleId;
+  const options = vehicles.map(v => `<option value="${v.id}" ${v.id === vehicleId ? "selected" : ""}>${esc(v.name)}</option>`).join("");
+  app.innerHTML = `<div class="toolbar"><button class="btn" onclick="nav('settings')">← Настройки</button>
+    <h2 style="margin:0">Интервалы ТО</h2></div>
+    <div class="card"><div class="form-grid">
+      <div><label>Автомобиль</label><select onchange="selectIntervalsVehicle(this.value)">${options}</select></div>
+    </div>
+    <p class="muted" style="margin:12px 0 0">Отметьте нужные работы и укажите интервал по пробегу и/или по времени. Отсчёт идёт от последней замены; точную дату и пробег последней замены можно поправить во вкладке «Регламент» карточки автомобиля.</p></div>
+    <div id="intervalsBody"><div class="empty">Загрузка…</div></div>`;
+  try {
+    const schedules = await api(`/vehicles/${vehicleId}/schedules`);
+    const groups = new Map();
+    for (const preset of presets) {
+      if (!groups.has(preset.group)) groups.set(preset.group, []);
+      groups.get(preset.group).push(preset);
+    }
+    const rowFor = preset => {
+      const existing = findPresetSchedule(schedules, preset);
+      const on = existing ? !!existing.is_active : false;
+      const km = existing ? existing.interval_km : preset.interval_km;
+      const months = existing ? existing.interval_months : preset.interval_months;
+      const status = existing
+        ? (existing.is_active ? `<span class="pill ok">задан</span>` : `<span class="pill">выключен</span>`)
+        : `<span class="pill">не задан</span>`;
+      return `<label class="preset-row ${on ? "" : "off"}" data-code="${esc(preset.code)}">
+        <input type="checkbox" ${on ? "checked" : ""} onchange="togglePresetRow(this)">
+        <span class="preset-name">${esc(preset.title)} ${status}</span>
+        <span class="preset-field"><input type="number" min="0" step="1000" data-role="km" value="${km === null || km === undefined ? "" : esc(km)}" ${on ? "" : "disabled"}> км</span>
+        <span class="preset-field"><input type="number" min="0" step="1" data-role="months" value="${months === null || months === undefined ? "" : esc(months)}" ${on ? "" : "disabled"}> мес.</span>
+      </label>`;
+    };
+    document.getElementById("intervalsBody").innerHTML = [...groups.entries()].map(([group, items]) => `
+      <div class="card" style="margin-top:16px"><h3>${esc(group)}</h3>
+        <div class="preset-group">${items.map(rowFor).join("")}</div></div>`).join("") +
+      `<div class="toolbar" style="margin-top:16px">
+        <button class="btn primary" onclick="saveIntervals()">Сохранить интервалы</button>
+        <button class="btn" onclick="nav('settings')">Отмена</button></div>`;
+  } catch (error) { toast(error.message, true); }
+}
+async function saveIntervals() {
+  const vehicleId = state.vehicleId;
+  const presets = maintenancePresets();
+  if (!vehicleId) return;
+  const items = [];
+  const missing = [];
+  for (const row of document.querySelectorAll("#intervalsBody .preset-row")) {
+    const preset = presets.find(p => p.code === row.dataset.code);
+    if (!preset) continue;
+    const on = row.querySelector('input[type="checkbox"]').checked;
+    const kmRaw = row.querySelector('[data-role="km"]').value;
+    const monthsRaw = row.querySelector('[data-role="months"]').value;
+    const km = kmRaw === "" ? null : Number(kmRaw);
+    const months = monthsRaw === "" ? null : Number(monthsRaw);
+    if (on && !km && !months) { missing.push(preset.title); continue; }
+    items.push({ preset, on, km, months });
+  }
+  if (missing.length) { toast("Укажите интервал (км или месяцы) для: " + missing.join(", "), true); return; }
+  try {
+    const schedules = await api(`/vehicles/${vehicleId}/schedules`);
+    let saved = 0, disabled = 0;
+    for (const item of items) {
+      const existing = findPresetSchedule(schedules, item.preset);
+      const path = existing ? `/vehicles/${vehicleId}/schedules/${existing.id}` : `/vehicles/${vehicleId}/schedules`;
+      if (!item.on) {
+        if (existing && existing.is_active) {
+          await api(path, { method: "PATCH", body: JSON.stringify({ is_active: false }) });
+          disabled++;
+        }
+        continue;
+      }
+      const body = {
+        title: item.preset.title,
+        category: item.preset.category,
+        interval_km: item.km,
+        interval_months: item.months,
+        is_active: true
+      };
+      if (existing) {
+        await api(path, { method: "PATCH", body: JSON.stringify(body) });
+      } else {
+        await api(path, { method: "POST", body: JSON.stringify({ ...body, note: presetNote(item.preset.code) }) });
+      }
+      saved++;
+    }
+    toast(`Сохранено интервалов: ${saved}${disabled ? `, выключено: ${disabled}` : ""}`);
+    render();
+  } catch (error) { toast(error.message, true); }
+}
+function renderSettings(app) {
+  app.innerHTML = `<h2 class="section-title" style="margin-top:0">Настройки</h2>
+  <div class="card"><h3>Доступ к API</h3><p class="muted">Ключ хранится только в этом браузере (localStorage). Если ключ не задан на сервере, поле можно оставить пустым.</p>
+    <div class="keybar"><input id="apiKey" type="password" placeholder="API-ключ" value="${esc(getKey())}"><button class="btn primary" onclick="saveKey()">Сохранить ключ</button></div>
+    <p class="muted" style="margin-top:10px">Проверка: <span id="keyStatus">…</span></p></div>
+  <div class="card" style="margin-top:16px"><h3>Локализация</h3><form id="settingsForm" class="form-grid">
+    <div><label>Валюта</label><input name="currency" maxlength="3" value="${esc(state.settings?.currency || "EUR")}"></div>
+    <div><label>Язык</label><select name="language"><option value="ru" ${state.settings?.language === "ru" ? "selected" : ""}>Русский</option><option value="en" ${state.settings?.language === "en" ? "selected" : ""}>English</option></select></div>
+    <div><label>Единица расстояния</label><input name="distance_unit" value="${esc(state.settings?.distance_unit || "km")}"></div>
+    <div><label>Единица топлива</label><input name="fuel_unit" value="${esc(state.settings?.fuel_unit || "L")}"></div>
+    <div><label>Часовой пояс</label><input name="timezone" value="${esc(state.settings?.timezone || "Europe/Berlin")}"></div>
+    <div><button class="btn primary" type="submit">Сохранить</button></div></form></div>
+  <div class="card" style="margin-top:16px"><h3>Интервалы технического обслуживания</h3>
+    <p class="muted">Отдельная форма для каждого автомобиля: масло в двигателе и коробке (AT/MT/CVT/AMT), фильтры, тормозные колодки, антифриз, тормозная жидкость, подвеска, страховка и другие регламентные работы. Список большой, поэтому вынесен на отдельную страницу.</p>
+    <button class="btn primary" onclick="nav('intervals')">Открыть интервалы ТО →</button></div>
+  <div class="card" style="margin-top:16px"><h3>Добавить автомобиль</h3><form id="vehicleForm" class="form-grid">
+    <div><label>Марка</label><input name="make" required></div>
+    <div><label>Модель</label><input name="model" required></div>
+    <div><label>Год</label><input type="number" name="year" min="1885" max="2100"></div>
+    <div><label>Начальный пробег</label><input type="number" name="initial_odometer" min="0" step="0.1" value="0"></div>
+    <div><label>Объём бака, л</label><input type="number" name="tank_capacity" min="0" step="0.1"></div>
+    <div><label>Рекомендуемое топливо</label><select name="fuel_type">${fuelTypeOptions("").map(([value, text]) => `<option value="${esc(value)}">${esc(text)}</option>`).join("")}</select></div>
+    <div><button class="btn primary" type="submit">Добавить</button></div></form></div>`;
+  checkKey();
+  document.getElementById("settingsForm").onsubmit = async e => {
+    e.preventDefault();
+    const data = new FormData(e.target);
+    try {
+      state.settings = await api("/settings", { method: "PATCH", body: JSON.stringify(Object.fromEntries(data)) });
+      toast("Настройки сохранены");
+    } catch (error) { toast(error.message, true); }
+  };
+  document.getElementById("vehicleForm").onsubmit = async e => {
+    e.preventDefault();
+    const data = Object.fromEntries(new FormData(e.target));
+    data.year = data.year ? Number(data.year) : null;
+    data.initial_odometer = Number(data.initial_odometer || 0);
+    data.tank_capacity = data.tank_capacity ? Number(data.tank_capacity) : null;
+    data.fuel_type = data.fuel_type || null;
+    try { await api("/vehicles", { method: "POST", body: JSON.stringify(data) }); toast("Автомобиль добавлен"); await refreshVehicles(); renderSettings(app); }
+    catch (error) { toast(error.message, true); }
+  };
+}
+async function saveKey() {
+  localStorage.setItem("haam_api_key", document.getElementById("apiKey").value.trim());
+  toast("Ключ сохранён"); await boot();
+}
+async function checkKey() {
+  const el = document.getElementById("keyStatus");
+  if (!el) return;
+  try { await api("/vehicles?limit=1"); el.textContent = "успешно"; el.style.color = "var(--good)"; }
+  catch (error) { el.textContent = "ошибка: " + error.message; el.style.color = "var(--bad)"; }
+}
+boot();
+</script>
+</body>
+</html>

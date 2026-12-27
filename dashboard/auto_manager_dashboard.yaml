@@ -1,0 +1,71 @@
+# HA Auto Manager dashboard
+#
+# Replace http://homeassistant.local:8650 with the address of your backend.
+# If Home Assistant is served over HTTPS, serve the backend over HTTPS too or
+# put it behind the same reverse proxy, otherwise browsers block the iframe.
+title: Auto Manager
+views:
+  - title: Автомобили
+    path: auto-manager
+    icon: mdi:car
+    cards:
+      - type: markdown
+        content: |
+          ## HA Auto Manager
+          Журнал пробега, топлива, обслуживания, ремонтов и расходов.
+
+          - **Добавить запись** — заправка, масло, ТО, ремонт, расход.
+          - **Расходы** — сводка по категориям и месяцам.
+          - **Excel / Backup** — выгрузка отчёта и резервная копия.
+
+          Полная форма и таблицы открываются ниже. Нажмите «Открыть в новой
+          вкладке», если браузер блокирует встраивание.
+      - type: iframe
+        url: http://homeassistant.local:8650/ui#/dashboard
+        aspect_ratio: "75%"
+        title: Автомобили и статистика
+
+  - title: Добавить запись
+    path: add-record
+    icon: mdi:plus-circle
+    cards:
+      - type: markdown
+        content: |
+          ## Добавление записи
+          Форма поддерживает заправку (полный бак или ручной метод), замену
+          масла, плановое ТО, ремонт и произвольный расход. Пробег проверяется
+          на монотонность, деньги считаются через `Decimal` на сервере.
+      - type: iframe
+        url: http://homeassistant.local:8650/ui#/add
+        aspect_ratio: "90%"
+        title: Добавить запись
+
+  - title: Расходы
+    path: expenses
+    icon: mdi:wallet
+    cards:
+      - type: markdown
+        content: |
+          ## Расходы семьи
+          Единый финансовый журнал исключает двойной учёт: заправка, ТО и
+          ремонт автоматически попадают в расходы один раз.
+      - type: iframe
+        url: http://homeassistant.local:8650/ui#/expenses
+        aspect_ratio: "80%"
+        title: Расходы и сравнение автомобилей
+
+  - title: Excel и Backup
+    path: reports
+    icon: mdi:file-excel
+    cards:
+      - type: markdown
+        content: |
+          ## Отчёты и резервные копии
+          Excel-файлы: `Demo_Car_1__2020_<timestamp>.xlsx`,
+          `Demo_Car_2__2021_<timestamp>.xlsx` и `Family_Auto_Report_<timestamp>.xlsx`.
+          Резервная копия проверяется по SHA-256; восстановление требует
+          подтверждения и создаёт страховочную копию текущей базы.
+      - type: iframe
+        url: http://homeassistant.local:8650/ui#/reports
+        aspect_ratio: "80%"
+        title: Отчёты и резервные копии

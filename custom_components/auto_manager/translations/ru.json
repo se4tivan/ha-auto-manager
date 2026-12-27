@@ -1,0 +1,109 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Подключение к HA Auto Manager",
+        "description": "Укажите адрес бэкенда Auto Manager и API-ключ. Ключ можно оставить пустым, если на сервере авторизация отключена.",
+        "data": {
+          "url": "Адрес бэкенда",
+          "api_key": "API-ключ",
+          "scan_interval": "Интервал обновления, секунд",
+          "verify_ssl": "Проверять SSL-сертификат"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Не удалось подключиться к Auto Manager",
+      "invalid_auth": "Неверный API-ключ",
+      "unknown": "Неизвестная ошибка"
+    },
+    "abort": {
+      "already_configured": "Этот сервер Auto Manager уже подключён"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Настройки HA Auto Manager",
+        "data": {
+          "api_key": "API-ключ",
+          "scan_interval": "Интервал обновления, секунд",
+          "verify_ssl": "Проверять SSL-сертификат"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Не удалось подключиться к Auto Manager",
+      "invalid_auth": "Неверный API-ключ",
+      "unknown": "Неизвестная ошибка"
+    }
+  },
+  "entity": {
+    "sensor": {
+      "odometer": { "name": "Пробег" },
+      "period_distance": { "name": "Пробег за период" },
+      "average_daily_km": { "name": "Средний пробег в день" },
+      "fuel_consumption": { "name": "Средний расход топлива" },
+      "last_fuel_consumption": { "name": "Последний расход топлива" },
+      "fuel_liters": { "name": "Заправлено, литров" },
+      "fuel_cost": { "name": "Стоимость топлива" },
+      "refuelings": { "name": "Количество заправок" },
+      "cost_per_100km": { "name": "Стоимость 100 км" },
+      "expenses_total": { "name": "Расходы всего" },
+      "expenses_month": { "name": "Расходы за текущий месяц" },
+      "cost_per_km": { "name": "Стоимость 1 км" },
+      "maintenance_cost": { "name": "Расходы на обслуживание" },
+      "repair_cost": { "name": "Расходы на ремонт" },
+      "oil_status": {
+        "name": "Статус замены масла",
+        "state": {
+          "ok": "В порядке",
+          "due_soon": "Скоро замена",
+          "overdue": "Просрочено",
+          "no_data": "Нет данных",
+          "no_interval": "Интервал не задан"
+        }
+      },
+      "oil_remaining_km": { "name": "Осталось до замены масла, км" },
+      "oil_remaining_days": { "name": "Осталось до замены масла, дней" },
+      "oil_due_odometer": { "name": "Целевой пробег замены масла" },
+      "oil_due_date": { "name": "Дата замены масла" },
+      "last_oil_date": { "name": "Последняя замена масла" },
+      "last_refueling_date": { "name": "Последняя заправка" },
+      "last_refueling_liters": { "name": "Объём последней заправки" },
+      "last_odometer_date": { "name": "Дата последнего показания одометра" },
+      "next_maintenance": { "name": "Ближайшее обслуживание" },
+      "next_maintenance_km": { "name": "Осталось до обслуживания, км" },
+      "next_maintenance_date": { "name": "Дата ближайшего обслуживания" },
+      "reminders_count": { "name": "Активных напоминаний" },
+      "vehicles_count": { "name": "Автомобилей в семье" },
+      "total_mileage": { "name": "Общий пробег автопарка" },
+      "total_expenses": { "name": "Общие расходы автопарка" },
+      "period_distance": { "name": "Пробег автопарка за период" },
+      "expenses_count": { "name": "Записей расходов" }
+    },
+    "binary_sensor": {
+      "maintenance_due": { "name": "Требуется обслуживание" },
+      "oil_change_due": { "name": "Требуется замена масла" },
+      "fuel_data_reliable": { "name": "Расход топлива достоверен" },
+      "has_data": { "name": "Есть данные" }
+    },
+    "button": {
+      "export_family_excel": { "name": "Экспорт семейного Excel" },
+      "export_vehicle_excel": { "name": "Экспорт Excel автомобиля" },
+      "create_backup": { "name": "Создать резервную копию" },
+      "refresh": { "name": "Обновить данные" }
+    }
+  },
+  "services": {
+    "add_mileage": { "name": "Добавить пробег", "description": "Записать показание одометра." },
+    "add_refueling": { "name": "Добавить заправку", "description": "Записать заправку и рассчитать расход." },
+    "add_oil_change": { "name": "Добавить замену масла", "description": "Записать замену масла и интервал." },
+    "add_maintenance": { "name": "Добавить обслуживание", "description": "Записать плановое ТО." },
+    "add_repair": { "name": "Добавить ремонт", "description": "Записать ремонт автомобиля." },
+    "add_expense": { "name": "Добавить расход", "description": "Добавить произвольный расход." },
+    "export_excel": { "name": "Экспорт в Excel", "description": "Создать Excel-отчёт." },
+    "create_backup": { "name": "Создать резервную копию", "description": "Создать архив базы и документов." },
+    "refresh": { "name": "Обновить данные", "description": "Обновить сенсоры." }
+  }
+}
